@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>Equity Table</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
+
+  :root{
+    --felt-dark:#062820;
+    --felt:#0B3D2E;
+    --felt-light:#12503C;
+    --gold:#C9A227;
+    --gold-bright:#E4C158;
+    --cream:#F0EAD6;
+    --red:#C1443C;
+    --ink:#0A1512;
+    --line:rgba(240,234,214,0.14);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 50% -10%, var(--felt-light) 0%, var(--felt) 45%, var(--felt-dark) 100%);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  .wrap{max-width:520px; margin:0 auto; padding:18px 14px 0;}
+
+  header{text-align:center; padding:10px 0 18px; position:relative;}
+  header::after{
+    content:"";
+    display:block; width:64px; height:2px; margin:14px auto 0;
+    background:var(--gold);
+  }
+  h1{
+    font-family:'Fraunces',serif; font-weight:700; font-size:30px;
+    letter-spacing:0.5px; margin:0; color:var(--gold-bright);
+    text-shadow:0 1px 0 rgba(0,0,0,0.4);
+  }
+  .subtitle{font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--cream); opacity:0.55; margin-top:4px;}
+
+  .section-label{
+    font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1.5px;
+    text-transform:uppercase; color:var(--gold); opacity:0.85; margin:22px 0 10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-label::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  /* Player rows */
+  .players{display:flex; flex-direction:column; gap:10px;}
+  .player-row{
+    background:rgba(0,0,0,0.18);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:10px 12px;
+    display:flex; align-items:center; gap:10px;
+  }
+  .player-tag{
+    font-family:'JetBrains Mono',monospace; font-weight:700; font-size:13px;
+    color:var(--felt-dark); background:var(--gold); border-radius:6px;
+    width:26px; height:26px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+  .hand-slots{display:flex; gap:6px; flex:1;}
+  .card-slot{
+    width:40px; height:56px; border-radius:6px;
+    border:1.5px dashed rgba(240,234,214,0.35);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-weight:700; font-size:15px;
+    background:rgba(240,234,214,0.03);
+    cursor:pointer; user-select:none; transition:transform .12s ease, border-color .12s ease;
+  }
+  .card-slot.filled{
+    border-style:solid; background:var(--cream); color:var(--ink);
+  }
+  .card-slot.filled.red{color:var(--red);}
+  .card-slot:active{transform:scale(0.93);}
+  .player-actions{display:flex; flex-direction:column; gap:4px; flex-shrink:0;}
+  .icon-btn{
+    background:none; border:1px solid var(--line); color:var(--cream);
+    width:26px; height:26px; border-radius:6px; font-size:14px; line-height:1;
+    cursor:pointer; opacity:0.7;
+  }
+  .icon-btn:active{opacity:1;}
+
+  .add-player{
+    margin-top:10px; width:100%; padding:10px; border-radius:10px;
+    border:1px dashed var(--line); background:none; color:var(--gold-bright);
+    font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px;
+    text-transform:uppercase; cursor:pointer;
+  }
+
+  /* Board */
+  .board-row{display:flex; gap:6px; justify-content:center; margin-bottom:4px;}
+  .board-row .card-slot{width:44px; height:62px; font-size:16px;}
+  .board-hint{text-align:center; font-size:11px; color:var(--cream); opacity:0.45; font-family:'JetBrains Mono',monospace;}
+
+  /* Run button */
+  .run-btn{
+    width:100%; margin-top:22px; padding:16px; border:none; border-radius:12px;
+    background:linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color:var(--felt-dark); font-family:'Fraunces',serif; font-weight:700; font-size:18px;
+    letter-spacing:0.5px; cursor:pointer;
+    box-shadow:0 4px 14px rgba(201,162,39,0.25);
+  }
+  .run-btn:active{transform:translateY(1px);}
+  .run-btn:disabled{opacity:0.4;}
+
+  .sims-row{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:10px;}
+  .sims-row label{font-size:11px; font-family:'JetBrains Mono',monospace; opacity:0.6;}
+  .sims-row select{
+    background:rgba(0,0,0,0.25); color:var(--cream); border:1px solid var(--line);
+    border-radius:6px; padding:4px 8px; font-family:'JetBrains Mono',monospace; font-size:12px;
+  }
+
+  /* Results */
+  #results{margin-top:24px; display:none;}
+  .result-row{margin-bottom:14px;}
+  .result-head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .result-name{font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; opacity:0.8;}
+  .result-pct{font-family:'Fraunces',serif; font-weight:700; font-size:20px; color:var(--gold-bright);}
+  .bar-track{height:10px; border-radius:6px; background:rgba(0,0,0,0.3); overflow:hidden; display:flex;}
+  .bar-win{height:100%; background:linear-gradient(90deg, var(--gold), var(--gold-bright));}
+  .bar-tie{height:100%; background:rgba(240,234,214,0.35);}
+  .result-sub{font-size:10px; opacity:0.45; font-family:'JetBrains Mono',monospace; margin-top:3px;}
+
+  /* Card picker modal */
+  .picker-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.6); backdrop-filter:blur(2px);
+    display:none; align-items:flex-end; justify-content:center; z-index:50;
+  }
+  .picker-overlay.open{display:flex;}
+  .picker-sheet{
+    width:100%; max-width:520px; background:var(--felt-dark);
+    border-radius:18px 18px 0 0; padding:16px 14px 22px;
+    border-top:1px solid var(--line); max-height:78vh; overflow-y:auto;
+  }
+  .picker-title{font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; opacity:0.6; margin-bottom:10px; text-align:center;}
+  .suit-group{margin-bottom:10px;}
+  .suit-label{font-size:11px; opacity:0.5; margin-bottom:5px; font-family:'JetBrains Mono',monospace;}
+  .rank-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+  .rank-btn{
+    aspect-ratio:1; border-radius:8px; border:1px solid var(--line);
+    background:rgba(240,234,214,0.04); color:var(--cream);
+    font-family:'JetBrains Mono',monospace; font-weight:700; font-size:14px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .rank-btn.red{color:#E08880;}
+  .rank-btn.used{opacity:0.15; pointer-events:none;}
+  .rank-btn:active{background:var(--gold); color:var(--ink);}
+  .picker-close{
+    width:100%; margin-top:12px; padding:12px; border-radius:10px; border:1px solid var(--line);
+    background:none; color:var(--cream); font-family:'JetBrains Mono',monospace; font-size:12px;
+  }
+
+  .footer-note{text-align:center; font-size:10px; opacity:0.35; margin-top:26px; font-family:'JetBrains Mono',monospace;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Equity Table</h1>
+    <div class="subtitle">Calculadora de Equity — Texas Hold'em</div>
+  </header>
+
+  <div class="section-label">Jogadores</div>
+  <div class="players" id="players"></div>
+  <button class="add-player" id="addPlayer">+ Adicionar jogador</button>
+
+  <div class="section-label">Board</div>
+  <div class="board-row" id="board"></div>
+  <div class="board-hint">toque para definir flop / turn / river</div>
+
+  <div class="sims-row">
+    <label for="simCount">Simulações</label>
+    <select id="simCount">
+      <option value="2000">2.000 (rápido)</option>
+      <option value="10000" selected>10.000</option>
+      <option value="30000">30.000 (preciso)</option>
+    </select>
+  </div>
+
+  <button class="run-btn" id="runBtn">Calcular Equity</button>
+
+  <div id="results"></div>
+
+  <div class="footer-note">Mãos vazias = aleatórias · toque em ♠ para limpar carta</div>
+</div>
+
+<div class="picker-overlay" id="pickerOverlay">
+  <div class="picker-sheet">
+    <div class="picker-title" id="pickerTitle">Escolha a carta</div>
+    <div id="pickerGrid"></div>
+    <button class="picker-close" id="pickerClose">Cancelar</button>
+  </div>
+</div>
+
+<script>
+const RANKS = ['2','3','4','5','6','7','8','9','T','J','Q','K','A'];
+const SUITS = [{s:'♠',red:false},{s:'♥',red:true},{s:'♦',red:true},{s:'♣',red:false}];
+const RANK_VAL = {}; RANKS.forEach((r,i)=>RANK_VAL[r]=i+2);
+
+let players = [
+  {id:1, cards:[null,null]},
+  {id:2, cards:[null,null]}
+];
+let board = [null,null,null,null,null];
+let activeTarget = null; // {type:'player'|'board', pid, idx}
+
+function cardKey(rank,suit){return rank+suit;}
+
+function usedCards(){
+  const used = new Set();
+  players.forEach(p=>p.cards.forEach(c=>{if(c) used.add(c);}));
+  board.forEach(c=>{if(c) used.add(c);});
+  return used;
+}
+
+function renderPlayers(){
+  const container = document.getElementById('players');
+  container.innerHTML = '';
+  players.forEach((p, pi)=>{
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <div class="player-tag">${pi+1}</div>
+      <div class="hand-slots">
+        ${p.cards.map((c,ci)=>slotHTML(c)).join('')}
+      </div>
+      <div class="player-actions">
+        <button class="icon-btn" data-remove="${p.id}">✕</button>
+      </div>
+    `;
+    const slots = row.querySelectorAll('.hand-slots .card-slot');
+    slots.forEach((slot, ci)=>{
+      slot.addEventListener('click', ()=>openPicker('player', p.id, ci));
+    });
+    row.querySelector('[data-remove]').addEventListener('click', ()=>{
+      if(players.length <= 2) return;
+      players = players.filter(x=>x.id !== p.id);
+      renderPlayers();
+    });
+    container.appendChild(row);
+  });
+}
+
+function slotHTML(card){
+  if(!card) return `<div class="card-slot"></div>`;
+  const rank = card[0], suit = card[1];
+  const isRed = SUITS.find(s=>s.s===suit).red;
+  return `<div class="card-slot filled ${isRed?'red':''}">${rank}${suit}</div>`;
+}
+
+function renderBoard(){
+  const container = document.getElementById('board');
+  container.innerHTML = board.map((c,i)=>slotHTML(c)).join('');
+  const slots = container.querySelectorAll('.card-slot');
+  slots.forEach((slot, ci)=>{
+    slot.addEventListener('click', ()=>openPicker('board', null, ci));
+  });
+}
+
+function openPicker(type, pid, idx){
+  activeTarget = {type, pid, idx};
+  const overlay = document.getElementById('pickerOverlay');
+  const grid = document.getElementById('pickerGrid');
+  const used = usedCards();
+  let currentCard = null;
+  if(type==='player'){
+    currentCard = players.find(p=>p.id===pid).cards[idx];
+  } else {
+    currentCard = board[idx];
+  }
+  document.getElementById('pickerTitle').textContent = currentCard ? 'Trocar carta (toque em ✕ para limpar)' : 'Escolha a carta';
+
+  grid.innerHTML = '';
+  if(currentCard){
+    const clearBtn = document.createElement('button');
+    clearBtn.className = 'picker-close';
+    clearBtn.style.marginBottom = '10px';
+    clearBtn.textContent = '✕ Limpar carta';
+    clearBtn.addEventListener('click', ()=>{
+      assignCard(null);
+      closePicker();
+    });
+    grid.appendChild(clearBtn);
+  }
+  SUITS.forEach(suitObj=>{
+    const group = document.createElement('div');
+    group.className = 'suit-group';
+    group.innerHTML = `<div class="suit-label">${suitObj.s}</div>`;
+    const rg = document.createElement('div');
+    rg.className = 'rank-grid';
+    RANKS.forEach(r=>{
+      const key = cardKey(r, suitObj.s);
+      const btn = document.createElement('button');
+      btn.className = 'rank-btn' + (suitObj.red ? ' red' : '') + (used.has(key) && key!==currentCard ? ' used' : '');
+      btn.textContent = r;
+      btn.addEventListener('click', ()=>{
+        assignCard(key);
+        closePicker();
+      });
+      rg.appendChild(btn);
+    });
+    group.appendChild(rg);
+    grid.appendChild(group);
+  });
+
+  overlay.classList.add('open');
+}
+
+function assignCard(key){
+  const {type, pid, idx} = activeTarget;
+  if(type==='player'){
+    const p = players.find(x=>x.id===pid);
+    p.cards[idx] = key;
+    renderPlayers();
+  } else {
+    board[idx] = key;
+    renderBoard();
+  }
+}
+
+function closePicker(){
+  document.getElementById('pickerOverlay').classList.remove('open');
+  activeTarget = null;
+}
+
+document.getElementById('pickerClose').addEventListener('click', closePicker);
+document.getElementById('pickerOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'pickerOverlay') closePicker();
+});
+
+document.getElementById('addPlayer').addEventListener('click', ()=>{
+  if(players.length >= 8) return;
+  const newId = Math.max(...players.map(p=>p.id)) + 1;
+  players.push({id:newId, cards:[null,null]});
+  renderPlayers();
+});
+
+renderPlayers();
+renderBoard();
+
+/* ---------------- Hand evaluation ---------------- */
+// Returns a comparable array: [category, tiebreak1, tiebreak2, ...] higher = better
+function evaluate5(cards){
+  const ranks = cards.map(c=>RANK_VAL[c[0]]).sort((a,b)=>b-a);
+  const suits = cards.map(c=>c[1]);
+  const counts = {};
+  ranks.forEach(r=>counts[r]=(counts[r]||0)+1);
+  const groups = Object.entries(counts).map(([r,c])=>[parseInt(r),c])
+    .sort((a,b)=> b[1]-a[1] || b[0]-a[0]);
+
+  const isFlush = suits.every(s=>s===suits[0]);
+  const uniqueRanks = [...new Set(ranks)];
+  let isStraight = false, straightHigh = 0;
+  if(uniqueRanks.length===5){
+    if(uniqueRanks[0]-uniqueRanks[4]===4){ isStraight=true; straightHigh=uniqueRanks[0]; }
+    else if(JSON.stringify(uniqueRanks)===JSON.stringify([14,5,4,3,2])){ isStraight=true; straightHigh=5; }
+  }
+
+  if(isStraight && isFlush) return [8, straightHigh];
+  if(groups[0][1]===4) return [7, groups[0][0], groups[1][0]];
+  if(groups[0][1]===3 && groups[1][1]===2) return [6, groups[0][0], groups[1][0]];
+  if(isFlush) return [5, ...ranks];
+  if(isStraight) return [4, straightHigh];
+  if(groups[0][1]===3) return [3, groups[0][0], ...groups.slice(1).map(g=>g[0])];
+  if(groups[0][1]===2 && groups[1][1]===2) return [2, Math.max(groups[0][0],groups[1][0]), Math.min(groups[0][0],groups[1][0]), groups[2][0]];
+  if(groups[0][1]===2) return [1, groups[0][0], ...groups.slice(1).map(g=>g[0])];
+  return [0, ...ranks];
+}
+
+function compareHands(a,b){
+  for(let i=0;i<Math.max(a.length,b.length);i++){
+    const av = a[i]||0, bv = b[i]||0;
+    if(av!==bv) return av-bv;
+  }
+  return 0;
+}
+
+function combinations(arr, k){
+  const results = [];
+  function helper(start, combo){
+    if(combo.length===k){ results.push([...combo]); return; }
+    for(let i=start;i<arr.length;i++){
+      combo.push(arr[i]);
+      helper(i+1, combo);
+      combo.pop();
+    }
+  }
+  helper(0, []);
+  return results;
+}
+
+function best7(cards7){
+  const combos = combinations(cards7, 5);
+  let best = null;
+  for(const c of combos){
+    const score = evaluate5(c);
+    if(!best || compareHands(score, best) > 0) best = score;
+  }
+  return best;
+}
+
+function fullDeck(){
+  const deck = [];
+  RANKS.forEach(r=>SUITS.forEach(s=>deck.push(cardKey(r,s.s))));
+  return deck;
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function runSimulation(numSims){
+  const used = usedCards();
+  const deckBase = fullDeck().filter(c=>!used.has(c));
+
+  const wins = new Array(players.length).fill(0);
+  const ties = new Array(players.length).fill(0);
+
+  // pre-assign random hole cards for players missing cards, board fixed slots
+  for(let sim=0; sim<numSims; sim++){
+    const deck = shuffle([...deckBase]);
+    let di = 0;
+    const simBoard = board.map(c=>c || deck[di++]);
+    const simHands = players.map(p=>p.cards.map(c=> c || deck[di++]));
+
+    const scores = simHands.map(hand => best7([...hand, ...simBoard]));
+    let bestScore = scores[0];
+    for(let i=1;i<scores.length;i++){
+      if(compareHands(scores[i], bestScore) > 0) bestScore = scores[i];
+    }
+    const winners = [];
+    scores.forEach((s,i)=>{ if(compareHands(s,bestScore)===0) winners.push(i); });
+    if(winners.length===1){
+      wins[winners[0]]++;
+    } else {
+      winners.forEach(i=>ties[i]++);
+    }
+  }
+
+  return players.map((p,i)=>({
+    winPct: (wins[i]/numSims*100),
+    tiePct: (ties[i]/numSims*100)
+  }));
+}
+
+document.getElementById('runBtn').addEventListener('click', ()=>{
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = 'Calculando...';
+  const numSims = parseInt(document.getElementById('simCount').value);
+
+  setTimeout(()=>{
+    const results = runSimulation(numSims);
+    renderResults(results);
+    btn.disabled = false;
+    btn.textContent = 'Calcular Equity';
+  }, 30);
+});
+
+function renderResults(results){
+  const container = document.getElementById('results');
+  container.style.display = 'block';
+  container.innerHTML = '';
+  results.forEach((r, i)=>{
+    const equity = r.winPct + r.tiePct;
+    const row = document.createElement('div');
+    row.className = 'result-row';
+    const handStr = players[i].cards.map(c=>c||'??').join(' ');
+    row.innerHTML = `
+      <div class="result-head">
+        <div class="result-name">Jogador ${i+1} · ${handStr}</div>
+        <div class="result-pct">${equity.toFixed(1)}%</div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-win" style="width:${r.winPct}%"></div>
+        <div class="bar-tie" style="width:${r.tiePct}%"></div>
+      </div>
+      <div class="result-sub">vitória ${r.winPct.toFixed(1)}% · empate ${r.tiePct.toFixed(1)}%</div>
+    `;
+    container.appendChild(row);
+  });
+}
+</script>
+
+</body>
+</html>
